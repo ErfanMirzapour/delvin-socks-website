@@ -135,7 +135,7 @@ export function ProductCartControl({ p, compact = false }: { p: Product; compact
               addButton.current?.focus();
             }
           }}
-          className="h-9 w-6 rounded-md bg-transparent text-center text-base font-black tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--mustard)]"
+          className="quantity-input h-9 w-6 rounded-md bg-transparent text-center text-base font-black tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--mustard)]"
         />
       )}
       <span role="status" className="sr-only">{p.title} در سبد خرید: {fa(qty)}</span>

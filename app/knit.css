@@ -31,8 +31,8 @@
 .knit .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #8f3f25; }
 .knit .btn:disabled { opacity: .4; }
 .knit .btn-forest { background: var(--forest); box-shadow: 0 4px 0 #1b2c22; }
-.knit input, .knit textarea { width: 100%; background: #fff; border: 2px solid #e3d6c2; border-radius: 16px; padding: 12px 16px; outline: none; font-size: 15px; }
-.knit input:focus, .knit textarea:focus { border-color: var(--terra); }
+.knit input:not(.quantity-input), .knit textarea { width: 100%; background: #fff; border: 2px solid #e3d6c2; border-radius: 16px; padding: 12px 16px; outline: none; font-size: 15px; }
+.knit input:not(.quantity-input):focus, .knit textarea:focus { border-color: var(--terra); }
 .knit .float { animation: v4float 6s ease-in-out infinite; }
 @keyframes v4float { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-10px) rotate(-3deg); } }
 @media (prefers-reduced-motion: reduce) { .knit .float { animation: none; } .knit .btn { transition: none; } }
