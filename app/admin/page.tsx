@@ -4,8 +4,10 @@ import Link from "next/link";
 import type { Product, Order } from "@/lib/catalog";
 import { categoryFa } from "@/lib/catalog";
 import { Logo, Photo } from "../(shop)/_ui";
+import ContentEditor from "./content-editor";
 
-type Tab = "products" | "orders";
+const tabs = ["products", "orders", "content"] as const;
+type Tab = (typeof tabs)[number];
 
 const emptyProduct = { title: "", category: "men", price: 0, stock: 0, image: "", description: "" };
 
@@ -170,16 +172,18 @@ export default function AdminPage() {
         </div>
       )}
 
-      <div className="mt-5 grid grid-cols-2 gap-1 bg-[var(--paper)] rounded-full p-1.5 sticky top-2 z-10 shadow-[0_10px_24px_-18px_rgba(58,42,32,.5)]">
-        {(["products", "orders"] as Tab[]).map((t) => (
-          <button key={t} onClick={() => setTab(t)}
+      <div className="mt-5 grid grid-cols-3 gap-1 bg-[var(--paper)] rounded-full p-1.5 sticky top-2 z-10 shadow-[0_10px_24px_-18px_rgba(58,42,32,.5)]">
+        {tabs.map((t) => (
+          <button key={t} type="button" onClick={() => setTab(t)} aria-pressed={tab === t}
             className={`py-2.5 rounded-full font-bold text-sm transition ${tab === t ? "bg-[var(--ink)] text-[var(--paper)]" : "text-[var(--soft)]"}`}>
-            {t === "products" ? `🧦 محصولات (${products.length.toLocaleString("fa-IR")})` : `📦 سفارش‌ها (${orders.length.toLocaleString("fa-IR")})`}
+            {t === "products" ? `🧦 محصولات (${products.length.toLocaleString("fa-IR")})` : t === "orders" ? `📦 سفارش‌ها (${orders.length.toLocaleString("fa-IR")})` : "محتوای سایت"}
           </button>
         ))}
       </div>
 
       {msg && <div className="mt-3 rounded-2xl bg-[#f6d5cb] text-[#8f2f17] p-3 text-sm font-bold">{msg}</div>}
+
+      <div hidden={tab !== "content"}><ContentEditor /></div>
 
       {tab === "products" && (
         <div className="mt-4">

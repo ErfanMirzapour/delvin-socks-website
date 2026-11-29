@@ -78,6 +78,34 @@ assert call(b, "/api/orders")[0] == 401
 assert call(a, "/api/orders")[0] == 200
 assert call(client(), "/api/login", "POST", {"password": "test-bootstrap-password"})[0] == 401
 assert call(client(), "/api/login", "POST", {"password": "test-changed-password"})[0] == 200
+
+content_path = "/api/admin/content"
+changes = {
+    "heroHeading": "CMS Home Test",
+    "aboutHeading": "CMS About Test",
+    "phone": "۰۹۱۲-۱۲۳-۴۵۶۷",
+    "telegram": "https://t.me/delvin_cms_test",
+    "footerDescription": "CMS Footer Test",
+    "checkoutNote": "CMS Checkout Test",
+    "successNote": "CMS Success Test",
+}
+assert call(b, content_path)[0] == 401
+assert call(b, content_path, "PATCH", changes)[0] == 401
+status, default_content = call(a, content_path)
+assert status == 200 and default_content["heroHeading"].startswith("گرمای خانه")
+assert call(a, content_path, "PATCH", {"heroHeading": "Unpublished", "telegram": "javascript:alert(1)"})[0] == 400
+assert call(a, content_path, "PATCH", {"admin_password_hash": "forbidden"})[0] == 400
+assert call(a, content_path) == (200, default_content)
+published = {**changes, "phone": "0912-123-4567"}
+assert call(a, content_path, "PATCH", changes) == (200, published)
+assert call(a, content_path) == (200, {**default_content, **published})
+for path, field in (("/", "heroHeading"), ("/about", "aboutHeading"),
+                    ("/checkout", "checkoutNote"), ("/success?id=1", "successNote")):
+    with client().open(base + path, timeout=30) as response:
+        html = response.read().decode()
+    assert changes[field] in html and changes["footerDescription"] in html, path
+    assert 'href="tel:0912-123-4567"' in html and changes["telegram"] in html, path
+
 if os.environ.get("TEST_STORAGE_MOCK") == "true":
     for content_type, body in (("application/json", b"{}"), ("application/x-www-form-urlencoded", b"file=text")):
         invalid = urllib.request.Request(base + "/api/upload", data=body, headers={"Content-Type": content_type})
@@ -136,4 +164,4 @@ with sqlite3.connect(databases[0]) as db:
 assert call(client(), "/api/login", "POST", {"password": "legacy-test-password"})[0] == 200
 with sqlite3.connect(databases[0]) as db:
     assert db.execute("SELECT value FROM settings WHERE key='admin_password_hash'").fetchone()[0].startswith("scrypt$")
-print("API bootstrap, legacy password migration, sessions, checkout validation, and concurrent retry checks passed")
+print("API bootstrap, sessions, storefront publishing, checkout validation, and concurrent retry checks passed")
