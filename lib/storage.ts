@@ -17,6 +17,8 @@ function cfg() {
 }
 
 function authHeaders(key: string): Record<string, string> {
+  // Only legacy service-role keys are JWTs.
+  if (key.startsWith("sb_secret_")) return { apikey: key };
   return { apikey: key, Authorization: `Bearer ${key}` };
 }
 
@@ -37,11 +39,7 @@ export async function uploadImage(
     body: data,
   });
   if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    // Admin-only surface: base URL (no secrets in it) included for diagnosis.
-    throw new Error(
-      `upload failed (${res.status}) @ ${url}: ${body.slice(0, 200)}`
-    );
+    throw new Error(`Supabase Storage rejected the upload (HTTP ${res.status})`);
   }
 }
 
