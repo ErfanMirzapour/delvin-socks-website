@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { Product } from "@/lib/catalog";
 import { categoryFa } from "@/lib/catalog";
 import { cartQuantityLimit, useCart } from "@/lib/cart";
@@ -85,11 +85,21 @@ export function Photo({ p, className = "" }: { p: Product; className?: string })
 }
 
 export function ProductCartControl({ p, compact = false }: { p: Product; compact?: boolean }) {
-  const { lines, adjustQty } = useCart();
+  const { lines, adjustQty, setQty } = useCart();
+  const [draft, setDraft] = useState<string | null>(null);
   const qty = lines.find(({ id }) => id === p.id)?.qty ?? 0;
   const atLimit = qty >= cartQuantityLimit(p);
   const addButton = useRef<HTMLButtonElement>(null);
   const stepButton = "grid h-11 w-9 shrink-0 place-items-center rounded-full text-xl font-black hover:bg-white/15";
+
+  function commitQuantity() {
+    if (draft === null) return;
+    setDraft(null);
+    const digits = draft.trim()
+      .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+      .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+    if (/^\d+$/.test(digits)) setQty(p, Number(digits));
+  }
 
   return (
     <div className={`flex items-center rounded-full ${compact ? "ms-auto" : "flex-1"} ${qty > 0 ? "justify-between bg-[var(--forest)] text-[var(--paper)]" : ""}`}>
@@ -106,9 +116,29 @@ export function ProductCartControl({ p, compact = false }: { p: Product; compact
           −
         </button>
       )}
-      <span role="status" className={qty > 0 ? "min-w-6 text-center font-black tabular-nums" : "sr-only"}>
-        <span className="sr-only">{p.title} در سبد خرید: </span>{fa(qty)}
-      </span>
+      {qty > 0 && (
+        <input
+          type="text"
+          inputMode="numeric"
+          enterKeyHint="done"
+          dir="ltr"
+          aria-label={`تعداد ${p.title} در سبد خرید`}
+          value={draft ?? fa(qty)}
+          onChange={(event) => setDraft(event.currentTarget.value)}
+          onFocus={(event) => event.currentTarget.select()}
+          onBlur={commitQuantity}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === "Escape") setDraft(null);
+            if (event.key === "Enter" && event.keyCode !== 229) {
+              event.preventDefault();
+              addButton.current?.focus();
+            }
+          }}
+          className="h-9 w-6 rounded-md bg-white/15 text-center text-base font-black tabular-nums focus:bg-[var(--paper)] focus:text-[var(--ink)]"
+        />
+      )}
+      <span role="status" className="sr-only">{p.title} در سبد خرید: {fa(qty)}</span>
       <button
         ref={addButton}
         type="button"

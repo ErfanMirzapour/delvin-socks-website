@@ -18,6 +18,7 @@ export interface CartLine {
 interface CartCtx {
   lines: CartLine[];
   adjustQty: (product: Product, change: 1 | -1) => void;
+  setQty: (product: Product, qty: number) => void;
   remove: (id: number) => void;
   clear: () => void;
   count: number;
@@ -56,24 +57,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, [lines, loaded]);
 
-  const api = useMemo<CartCtx>(
-    () => ({
+  const api = useMemo<CartCtx>(() => {
+    function updateQty(product: Product, getQty: (current: number) => number) {
+      setLines((prev) => {
+        const line = prev.find(({ id }) => id === product.id);
+        const current = line?.qty ?? 0;
+        // A saved quantity above current stock can still be reduced.
+        const qty = Math.min(getQty(current), Math.max(current, cartQuantityLimit(product)));
+        if (qty === current) return prev;
+        if (qty <= 0) return prev.filter(({ id }) => id !== product.id);
+        if (!line) return [...prev, { id: product.id, qty }];
+        return prev.map((item) => item === line ? { ...item, qty } : item);
+      });
+    }
+
+    return {
       lines,
-      adjustQty: (product, change) =>
-        setLines((prev) => {
-          const line = prev.find(({ id }) => id === product.id);
-          const qty = (line?.qty ?? 0) + change;
-          if (change > 0 && qty > cartQuantityLimit(product)) return prev;
-          if (qty <= 0) return prev.filter(({ id }) => id !== product.id);
-          if (!line) return [...prev, { id: product.id, qty }];
-          return prev.map((item) => item === line ? { ...item, qty } : item);
-        }),
+      adjustQty: (product, change) => updateQty(product, (current) => current + change),
+      setQty: (product, qty) => updateQty(product, () => qty),
       remove: (id) => setLines((prev) => prev.filter((l) => l.id !== id)),
       clear: () => setLines([]),
       count: lines.reduce((s, l) => s + l.qty, 0),
-    }),
-    [lines]
-  );
+    };
+  }, [lines]);
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
 
