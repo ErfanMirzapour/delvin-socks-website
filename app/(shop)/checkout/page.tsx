@@ -1,16 +1,18 @@
 "use client";
 import { fa, useCheckout } from "@/lib/shop";
-import { formatPrice, CHECKOUT_NOTE } from "@/lib/site";
+import { formatPrice } from "@/lib/site";
+import { useSiteContent } from "../_content";
 import { B } from "../_ui";
 
 export default function ShopCheckout() {
+  const { checkoutNote } = useSiteContent();
   const c = useCheckout(`${B}/success`);
   const L = "grid gap-1.5 text-sm font-bold";
   return (
     <form onSubmit={c.submit} className="mx-auto max-w-5xl px-4 py-10">
       <input {...c.field("website")} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-10000px" }} />
       <h1 className="hand text-5xl">نشانی‌تان را بنویسید</h1>
-      <div className="mt-5 rounded-[22px] bg-[var(--mustard)]/30 p-4 text-sm leading-8">✉️ {CHECKOUT_NOTE}</div>
+      <div className="mt-5 rounded-[22px] bg-[var(--mustard)]/30 p-4 text-sm leading-8 whitespace-pre-line">✉️ {checkoutNote}</div>
       <div className="mt-8 grid md:grid-cols-[1fr_330px] gap-6 items-start">
         <div className="soft-card p-5 md:p-7 grid gap-4">
           <label className={L}>نام و نام خانوادگی *<input {...c.field("fullname")} placeholder="مثلاً مریم احمدی" autoComplete="name" /></label>

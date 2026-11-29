@@ -23,7 +23,15 @@ Live design: **v1 "Warm Bazaar"** is the main storefront at `/` (`/v1` redirects
 | `/checkout` | Invoice + form: fullname*, phone* (`/^09\d{9}$/`), address*, postal_code* (10 digits), note (optional) |
 | `/success` | Receipt + post-shipping explainer |
 | `/about` | About + shop phone + Telegram channel |
-| `/admin` | Panel (not linked anywhere — open the URL directly): Products / Orders tabs, password change |
+| `/admin` | Panel (not linked anywhere — open the URL directly): Products, Orders and Site Content tabs, password change |
+
+## Edit storefront content
+
+1. Open `/admin`, sign in, and choose **محتوای سایت**.
+2. Open the homepage, About, or contact and messages section. Edit the fields you want and choose **انتشار تغییرات** to publish that section.
+3. Reload the storefront to see the updated text. Use **محصولات** to update product names, descriptions, prices, stock, and photos.
+
+Published content is stored in the environment's D1 database. Existing storefront copy and configured public contact details are used until you publish replacements.
 
 ## Quick start
 
@@ -47,8 +55,8 @@ All in `.env` (gitignored, never committed):
 | `TELEGRAM_BOT_TOKEN` | for Telegram alerts | Bot token from `@BotFather` |
 | `TELEGRAM_CHAT_ID` | for Telegram alerts | Your numeric chat ID (see below) |
 | `TELEGRAM_NOTIFICATIONS_ENABLED` | no | Set `true` explicitly to send notifications; otherwise delivery is disabled |
-| `NEXT_PUBLIC_SHOP_PHONE` | yes | Shop phone shown in footer + About + success page |
-| `NEXT_PUBLIC_TELEGRAM_CHANNEL` | no | Public channel link, e.g. `https://t.me/delvin_socks` |
+| `NEXT_PUBLIC_SHOP_PHONE` | no | Default shop phone shown in footer, About, and success page until edited in the CMS |
+| `NEXT_PUBLIC_TELEGRAM_CHANNEL` | no | Default public channel link, e.g. `https://t.me/delvin_socks`, until edited in the CMS |
 | `SUPABASE_URL` | for photo uploads | e.g. `https://xyz.supabase.co` (Project Settings → Data API) |
 | `SUPABASE_SERVICE_KEY` | for photo uploads | `service_role` key (Project Settings → API Keys — keep secret!) |
 | `SUPABASE_BUCKET` | no | Bucket name (default `product-images` — create it in Supabase Storage, private is fine) |

@@ -6,7 +6,8 @@ import type { Product } from "@/lib/catalog";
 import { categoryFa } from "@/lib/catalog";
 import { cartQuantityLimit, useCart } from "@/lib/cart";
 import { fa, inStock, productPhoto } from "@/lib/shop";
-import { formatPrice, SHOP_PHONE, TELEGRAM_CHANNEL } from "@/lib/site";
+import { formatPrice } from "@/lib/site";
+import { useSiteContent } from "./_content";
 import SockArt from "@/components/SockArt";
 
 // Base path for storefront links ("" = site root).
@@ -51,22 +52,23 @@ export function Header() {
 }
 
 export function Footer() {
+  const { phone, telegram, footerDescription, shippingNote } = useSiteContent();
   return (
     <footer className="mt-24 bg-[var(--forest)] text-[var(--paper)]">
       <div className="knit" style={{ ["--c" as string]: "var(--bg)" }} />
       <div className="mx-auto max-w-6xl px-4 py-12 grid gap-8 md:grid-cols-3 text-sm leading-8">
         <div>
           <div className="hand text-3xl">دلوین</div>
-          <p className="opacity-80 mt-2">پرداخت آنلاین نداریم. سفارش بدهید؛ تماس می‌گیریم و جوراب‌ها را با حوصله بسته‌بندی و پست می‌کنیم.</p>
+          <p className="opacity-80 mt-2 whitespace-pre-line">{footerDescription}</p>
         </div>
         <div>
           <div className="hand text-xl text-[var(--mustard)]">در تماس باشیم</div>
-          <a className="block hover:underline" href={`tel:${SHOP_PHONE}`} dir="ltr">{SHOP_PHONE}</a>
-          <a className="block hover:underline" href={TELEGRAM_CHANNEL} target="_blank" rel="noreferrer">کانال تلگرام</a>
+          <a className="block hover:underline" href={`tel:${phone}`} dir="ltr">{phone}</a>
+          <a className="block hover:underline" href={telegram} target="_blank" rel="noreferrer">کانال تلگرام</a>
         </div>
         <div>
           <div className="hand text-xl text-[var(--mustard)]">ارسال</div>
-          <div className="opacity-80">آخر هر روز سفارش‌ها را به پست می‌سپاریم. هزینه‌ی ارسال تلفنی هماهنگ می‌شود.</div>
+          <div className="opacity-80 whitespace-pre-line">{shippingNote}</div>
         </div>
       </div>
     </footer>
