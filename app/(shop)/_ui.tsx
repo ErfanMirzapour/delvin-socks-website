@@ -88,17 +88,29 @@ export function ProductCartControl({ p, compact = false }: { p: Product; compact
   const { lines, adjustQty, setQty } = useCart();
   const [draft, setDraft] = useState<string | null>(null);
   const qty = lines.find(({ id }) => id === p.id)?.qty ?? 0;
-  const atLimit = qty >= cartQuantityLimit(p);
+  const stockLimit = cartQuantityLimit(p);
+  const atLimit = qty >= stockLimit;
+  const maxQty = Math.max(qty, stockLimit);
+  const digits = draft?.trim().replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)));
+  const draftQty = digits && /^\d+$/.test(digits) ? Number(digits) : undefined;
+  const stepQty = Math.min(draftQty ?? qty, maxQty);
   const addButton = useRef<HTMLButtonElement>(null);
   const stepButton = "grid h-11 w-9 shrink-0 place-items-center rounded-full text-xl font-black hover:bg-white/15";
 
+  function localizeDraft(input: HTMLInputElement) {
+    const localized = fa(input.value.replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))));
+    if (localized !== input.value) {
+      // The digit replacements have the same length, so the selection stays put.
+      const { selectionStart, selectionEnd, selectionDirection } = input;
+      input.value = localized;
+      input.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? undefined);
+    }
+    setDraft(localized);
+  }
+
   function commitQuantity() {
-    if (draft === null) return;
     setDraft(null);
-    const digits = draft.trim()
-      .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
-      .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
-    if (/^\d+$/.test(digits)) setQty(p, Number(digits));
+    if (draftQty !== undefined) setQty(p, draftQty);
   }
 
   return (
@@ -119,18 +131,36 @@ export function ProductCartControl({ p, compact = false }: { p: Product; compact
       {qty > 0 && (
         <input
           type="text"
+          role="spinbutton"
           inputMode="numeric"
           enterKeyHint="done"
           dir="ltr"
           aria-label={`تعداد ${p.title} در سبد خرید`}
+          aria-valuemin={0}
+          aria-valuemax={maxQty}
+          aria-valuenow={stepQty}
           value={draft ?? fa(qty)}
-          onChange={(event) => setDraft(event.currentTarget.value)}
+          onChange={(event) => {
+            if (event.nativeEvent instanceof InputEvent && event.nativeEvent.isComposing) {
+              setDraft(event.currentTarget.value);
+            } else {
+              localizeDraft(event.currentTarget);
+            }
+          }}
+          onCompositionEnd={(event) => localizeDraft(event.currentTarget)}
           onFocus={(event) => event.currentTarget.select()}
           onBlur={commitQuantity}
           onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing) return;
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
             if (event.key === "Escape") setDraft(null);
-            if (event.key === "Enter" && event.keyCode !== 229) {
+            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+              event.preventDefault();
+              const next = stepQty + (event.key === "ArrowUp" ? 1 : -1);
+              if (next <= 0) addButton.current?.focus();
+              setDraft(null);
+              setQty(p, next);
+            }
+            if (event.key === "Enter") {
               event.preventDefault();
               addButton.current?.focus();
             }
