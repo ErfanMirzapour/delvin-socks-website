@@ -17,8 +17,7 @@ export interface CartLine {
 
 interface CartCtx {
   lines: CartLine[];
-  add: (id: number, qty?: number) => void;
-  setQty: (id: number, qty: number) => void;
+  adjustQty: (product: Product, change: 1 | -1) => void;
   remove: (id: number) => void;
   clear: () => void;
   count: number;
@@ -26,6 +25,10 @@ interface CartCtx {
 
 const Ctx = createContext<CartCtx | null>(null);
 const KEY = "socks_cart_v1";
+
+export function cartQuantityLimit(product: Product) {
+  return Math.min(product.stock, 99);
+}
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -56,21 +59,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const api = useMemo<CartCtx>(
     () => ({
       lines,
-      add: (id, qty = 1) =>
+      adjustQty: (product, change) =>
         setLines((prev) => {
-          const f = prev.find((l) => l.id === id);
-          if (f)
-            return prev.map((l) =>
-              l.id === id ? { ...l, qty: Math.min(99, l.qty + qty) } : l
-            );
-          return [...prev, { id, qty }];
+          const line = prev.find(({ id }) => id === product.id);
+          const qty = (line?.qty ?? 0) + change;
+          if (change > 0 && qty > cartQuantityLimit(product)) return prev;
+          if (qty <= 0) return prev.filter(({ id }) => id !== product.id);
+          if (!line) return [...prev, { id: product.id, qty }];
+          return prev.map((item) => item === line ? { ...item, qty } : item);
         }),
-      setQty: (id, qty) =>
-        setLines((prev) =>
-          qty <= 0
-            ? prev.filter((l) => l.id !== id)
-            : prev.map((l) => (l.id === id ? { ...l, qty } : l))
-        ),
       remove: (id) => setLines((prev) => prev.filter((l) => l.id !== id)),
       clear: () => setLines([]),
       count: lines.reduce((s, l) => s + l.qty, 0),

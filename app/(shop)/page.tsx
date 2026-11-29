@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { CATEGORIES, useAddToCart, useProducts } from "@/lib/shop";
+import { CATEGORIES, useProducts } from "@/lib/shop";
 import SockArt from "@/components/SockArt";
 import { Card, SOCK_COLORS } from "./_ui";
 
@@ -9,7 +9,6 @@ const ICONS: Record<string, string> = { all: "🧺", men: "🧔", women: "👩",
 export default function ShopHome() {
   const [cat, setCat] = useState("all");
   const { data, loading } = useProducts(cat);
-  const { add, justAdded } = useAddToCart();
 
   return (
     <div className="mx-auto max-w-6xl px-4">
@@ -53,7 +52,7 @@ export default function ShopHome() {
         <div className="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
           {loading && data.length === 0
             ? Array.from({ length: 8 }, (_, i) => <div key={i} className="soft-card aspect-[3/4] animate-pulse" />)
-            : data.map((p) => <Card key={p.id} p={p} onAdd={() => add(p.id)} added={justAdded === p.id} />)}
+            : data.map((p) => <Card key={p.id} p={p} />)}
         </div>
         {!loading && data.length === 0 && <div className="soft-card p-12 text-center hand text-2xl">در این دسته هنوز چیزی نبافته‌ایم!</div>}
       </section>
