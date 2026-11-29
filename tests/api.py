@@ -32,16 +32,27 @@ if os.environ.get("TEST_STORAGE_MOCK") == "true":
         objects = {}
         def log_message(self, *_):
             pass
+        def authorized(self):
+            if self.headers.get("apikey") == "sb_secret_test" and "Authorization" not in self.headers:
+                return True
+            self.send_response(401); self.end_headers()
+            return False
         def do_POST(self):
+            if not self.authorized():
+                return
             name = urllib.parse.unquote(self.path.rsplit("/", 1)[-1])
             self.objects[name] = self.rfile.read(int(self.headers["Content-Length"]))
             self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
         def do_GET(self):
+            if not self.authorized():
+                return
             name = urllib.parse.unquote(self.path.rsplit("/", 1)[-1])
             if name not in self.objects:
                 self.send_response(404); self.end_headers(); return
             self.send_response(200); self.send_header("Content-Type", "image/png"); self.end_headers(); self.wfile.write(self.objects[name])
         def do_DELETE(self):
+            if not self.authorized():
+                return
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             if not isinstance(body, dict) or not isinstance(body.get("prefixes"), list):
                 self.send_response(400); self.end_headers(); return
@@ -68,6 +79,14 @@ assert call(a, "/api/orders")[0] == 200
 assert call(client(), "/api/login", "POST", {"password": "test-bootstrap-password"})[0] == 401
 assert call(client(), "/api/login", "POST", {"password": "test-changed-password"})[0] == 200
 if os.environ.get("TEST_STORAGE_MOCK") == "true":
+    for content_type, body in (("application/json", b"{}"), ("application/x-www-form-urlencoded", b"file=text")):
+        invalid = urllib.request.Request(base + "/api/upload", data=body, headers={"Content-Type": content_type})
+        try:
+            a.open(invalid, timeout=30)
+            raise AssertionError("invalid upload was accepted")
+        except urllib.error.HTTPError as error:
+            assert error.code == 400
+            assert json.load(error)["error"]
     image = b"\x89PNG\r\n\x1a\npreview-image"
     boundary = "delvin-image-test-boundary"
     multipart = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"test.png\"\r\nContent-Type: image/png\r\n\r\n".encode()
