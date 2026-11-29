@@ -17,8 +17,8 @@ export interface CartLine {
 
 interface CartCtx {
   lines: CartLine[];
-  add: (id: number, qty?: number) => void;
-  setQty: (id: number, qty: number) => void;
+  adjustQty: (product: Product, change: 1 | -1) => void;
+  setQty: (product: Product, qty: number) => void;
   remove: (id: number) => void;
   clear: () => void;
   count: number;
@@ -26,6 +26,10 @@ interface CartCtx {
 
 const Ctx = createContext<CartCtx | null>(null);
 const KEY = "socks_cart_v1";
+
+export function cartQuantityLimit(product: Product) {
+  return Math.min(product.stock, 99);
+}
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -53,30 +57,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, [lines, loaded]);
 
-  const api = useMemo<CartCtx>(
-    () => ({
+  const api = useMemo<CartCtx>(() => {
+    function updateQty(product: Product, getQty: (current: number) => number) {
+      setLines((prev) => {
+        const line = prev.find(({ id }) => id === product.id);
+        const current = line?.qty ?? 0;
+        // A saved quantity above current stock can still be reduced.
+        const qty = Math.min(getQty(current), Math.max(current, cartQuantityLimit(product)));
+        if (qty === current) return prev;
+        if (qty <= 0) return prev.filter(({ id }) => id !== product.id);
+        if (!line) return [...prev, { id: product.id, qty }];
+        return prev.map((item) => item === line ? { ...item, qty } : item);
+      });
+    }
+
+    return {
       lines,
-      add: (id, qty = 1) =>
-        setLines((prev) => {
-          const f = prev.find((l) => l.id === id);
-          if (f)
-            return prev.map((l) =>
-              l.id === id ? { ...l, qty: Math.min(99, l.qty + qty) } : l
-            );
-          return [...prev, { id, qty }];
-        }),
-      setQty: (id, qty) =>
-        setLines((prev) =>
-          qty <= 0
-            ? prev.filter((l) => l.id !== id)
-            : prev.map((l) => (l.id === id ? { ...l, qty } : l))
-        ),
+      adjustQty: (product, change) => updateQty(product, (current) => current + change),
+      setQty: (product, qty) => updateQty(product, () => qty),
       remove: (id) => setLines((prev) => prev.filter((l) => l.id !== id)),
       clear: () => setLines([]),
       count: lines.reduce((s, l) => s + l.qty, 0),
-    }),
-    [lines]
-  );
+    };
+  }, [lines]);
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
 

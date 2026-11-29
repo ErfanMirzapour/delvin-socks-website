@@ -2,14 +2,13 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { categoryFa } from "@/lib/catalog";
-import { fa, inStock, useAddToCart, useProduct } from "@/lib/shop";
+import { fa, inStock, useProduct } from "@/lib/shop";
 import { formatPrice } from "@/lib/site";
-import { B, Card, Photo } from "../../_ui";
+import { B, Card, Photo, ProductCartControl } from "../../_ui";
 
 export default function ShopProduct() {
   const { id } = useParams<{ id: string }>();
   const { product: p, notFound, related } = useProduct(id);
-  const { add, justAdded } = useAddToCart(2500);
 
   if (notFound) return <div className="py-28 text-center hand text-3xl">این جوراب را پیدا نکردیم. <Link href="/" className="block mt-4 text-base underline">برگشت به فروشگاه</Link></div>;
   if (!p) return <div className="mx-auto max-w-6xl px-4 py-10"><div className="soft-card h-[460px] animate-pulse" /></div>;
@@ -30,9 +29,7 @@ export default function ShopProduct() {
             <br />📦 ارسال با پست، پس از تماس تلفنی.
           </div>
           <div className="mt-auto pt-8 flex gap-3">
-            <button disabled={!ok} onClick={() => add(p.id)} className={`btn flex-1 text-lg ${justAdded === p.id ? "btn-forest btn-pop" : ""}`}>
-              {!ok ? "ناموجود" : justAdded === p.id ? "✓ به سبد اضافه شد" : "افزودن به سبد"}
-            </button>
+            <ProductCartControl key={p.id} p={p} />
             <Link href={`${B}/cart`} className="rounded-full px-6 grid place-items-center font-bold bg-[var(--bg)]">سبد</Link>
           </div>
         </div>
@@ -41,7 +38,7 @@ export default function ShopProduct() {
         <section className="mt-16">
           <h2 className="hand text-3xl mb-6">شاید این‌ها را هم دوست داشته باشید</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
-            {related.map((r) => <Card key={r.id} p={r} onAdd={() => add(r.id)} added={justAdded === r.id} />)}
+            {related.map((r) => <Card key={r.id} p={r} />)}
           </div>
         </section>
       )}

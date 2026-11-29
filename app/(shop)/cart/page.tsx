@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { cartQuantityLimit } from "@/lib/cart";
 import { fa, useCartView } from "@/lib/shop";
 import { formatPrice } from "@/lib/site";
 import SockArt from "@/components/SockArt";
@@ -28,9 +29,9 @@ export default function ShopCart() {
                   <div className="text-sm text-[var(--soft)]">{formatPrice(p.price)}</div>
                   <div className="mt-2 flex items-center gap-2">
                     <div className="flex items-center rounded-full bg-[var(--bg)] p-1">
-                      <button aria-label="کم کردن" onClick={() => dec(p, qty)} className="w-8 h-8 rounded-full bg-white font-black">−</button>
+                      <button aria-label="کم کردن" onClick={() => dec(p)} className="w-8 h-8 rounded-full bg-white font-black">−</button>
                       <span className="w-8 text-center font-black">{fa(qty)}</span>
-                      <button aria-label="زیاد کردن" onClick={() => inc(p, qty)} className="w-8 h-8 rounded-full bg-white font-black">+</button>
+                      <button aria-label="زیاد کردن" disabled={qty >= cartQuantityLimit(p)} onClick={() => inc(p)} className="w-8 h-8 rounded-full bg-white font-black disabled:opacity-40">+</button>
                     </div>
                     <button onClick={() => remove(p.id)} className="mr-auto text-xs font-bold text-[var(--terra)]">برداشتن</button>
                   </div>

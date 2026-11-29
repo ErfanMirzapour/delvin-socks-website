@@ -65,23 +65,6 @@ export function useProduct(id: string | number) {
   return { product, loading, notFound: !loading && !product, related: data.filter((p) => p.id !== product?.id && p.category === product?.category).slice(0, 4) };
 }
 
-/** add() plus a short-lived "just added" flag for button feedback. */
-export function useAddToCart(ms = 1400) {
-  const { add } = useCart();
-  const [justAdded, setJustAdded] = useState<number | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-  function addOne(id: number, qty = 1) {
-    add(id, qty);
-    setJustAdded(id);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setJustAdded(null), ms);
-  }
-  return { add: addOne, justAdded };
-}
-
 /** Cart lines joined with live product data, plus totals and actions. */
 export function useCartView() {
   const cart = useCart();
@@ -94,8 +77,8 @@ export function useCartView() {
     count: cart.count,
     loading,
     empty: !loading && rows.length === 0,
-    inc: (p: Product, qty: number) => cart.setQty(p.id, Math.min(p.stock || 99, qty + 1)),
-    dec: (p: Product, qty: number) => cart.setQty(p.id, qty - 1),
+    inc: (p: Product) => cart.adjustQty(p, 1),
+    dec: (p: Product) => cart.adjustQty(p, -1),
     remove: cart.remove,
     clear: cart.clear,
   };

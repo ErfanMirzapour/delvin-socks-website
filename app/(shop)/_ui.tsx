@@ -1,9 +1,10 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
+import { useRef, useState } from "react";
 import type { Product } from "@/lib/catalog";
 import { categoryFa } from "@/lib/catalog";
-import { useCart } from "@/lib/cart";
+import { cartQuantityLimit, useCart } from "@/lib/cart";
 import { fa, inStock, productPhoto } from "@/lib/shop";
 import { formatPrice, SHOP_PHONE, TELEGRAM_CHANNEL } from "@/lib/site";
 import SockArt from "@/components/SockArt";
@@ -83,7 +84,111 @@ export function Photo({ p, className = "" }: { p: Product; className?: string })
   return <SockArt seed={p.id} colors={SOCK_COLORS} bg={TILES[p.id % TILES.length]} variant="flat" className={className} label={p.title} />;
 }
 
-export function Card({ p, onAdd, added }: { p: Product; onAdd: () => void; added: boolean }) {
+export function ProductCartControl({ p, compact = false }: { p: Product; compact?: boolean }) {
+  const { lines, adjustQty, setQty } = useCart();
+  const [draft, setDraft] = useState<string | null>(null);
+  const qty = lines.find(({ id }) => id === p.id)?.qty ?? 0;
+  const stockLimit = cartQuantityLimit(p);
+  const atLimit = qty >= stockLimit;
+  const maxQty = Math.max(qty, stockLimit);
+  const digits = draft?.trim().replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)));
+  const draftQty = digits && /^\d+$/.test(digits) ? Number(digits) : undefined;
+  const stepQty = Math.min(draftQty ?? qty, maxQty);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const stepButton = "grid h-11 w-9 shrink-0 place-items-center rounded-full text-xl font-black hover:bg-white/15";
+
+  function localizeDraft(input: HTMLInputElement) {
+    const localized = fa(input.value.replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))));
+    if (localized !== input.value) {
+      // The digit replacements have the same length, so the selection stays put.
+      const { selectionStart, selectionEnd, selectionDirection } = input;
+      input.value = localized;
+      input.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? undefined);
+    }
+    setDraft(localized);
+  }
+
+  function commitQuantity() {
+    setDraft(null);
+    if (draftQty !== undefined) setQty(p, draftQty);
+  }
+
+  return (
+    <div className={`flex items-center rounded-full ${compact ? "ms-auto" : "flex-1"} ${qty > 0 ? "justify-between bg-[var(--forest)] text-[var(--paper)]" : ""}`}>
+      {qty > 0 && (
+        <button
+          type="button"
+          aria-label={`کم کردن تعداد ${p.title} در سبد`}
+          className={stepButton}
+          onClick={() => {
+            if (qty === 1) addButton.current?.focus();
+            adjustQty(p, -1);
+          }}
+        >
+          −
+        </button>
+      )}
+      {qty > 0 && (
+        <input
+          type="text"
+          role="spinbutton"
+          inputMode="numeric"
+          enterKeyHint="done"
+          dir="ltr"
+          aria-label={`تعداد ${p.title} در سبد خرید`}
+          aria-valuemin={0}
+          aria-valuemax={maxQty}
+          aria-valuenow={stepQty}
+          value={draft ?? fa(qty)}
+          onChange={(event) => {
+            if (event.nativeEvent instanceof InputEvent && event.nativeEvent.isComposing) {
+              setDraft(event.currentTarget.value);
+            } else {
+              localizeDraft(event.currentTarget);
+            }
+          }}
+          onCompositionEnd={(event) => localizeDraft(event.currentTarget)}
+          onFocus={(event) => event.currentTarget.select()}
+          onBlur={commitQuantity}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (event.key === "Escape") setDraft(null);
+            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+              event.preventDefault();
+              const next = stepQty + (event.key === "ArrowUp" ? 1 : -1);
+              if (next <= 0) addButton.current?.focus();
+              setDraft(null);
+              setQty(p, next);
+            }
+            if (event.key === "Enter") {
+              event.preventDefault();
+              addButton.current?.focus();
+            }
+          }}
+          className="quantity-input h-9 w-6 rounded-md bg-transparent text-center text-base font-black tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--mustard)]"
+        />
+      )}
+      <span role="status" className="sr-only">{p.title} در سبد خرید: {fa(qty)}</span>
+      <button
+        ref={addButton}
+        type="button"
+        aria-label={qty > 0 ? `زیاد کردن تعداد ${p.title} در سبد` : `${atLimit ? "ناموجود" : "افزودن به سبد"}: ${p.title}`}
+        disabled={qty === 0 && atLimit}
+        aria-disabled={qty > 0 && atLimit ? true : undefined}
+        onClick={() => adjustQty(p, 1)}
+        className={qty > 0
+          ? `${stepButton} aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent`
+          : compact
+            ? "grid h-11 w-11 place-items-center rounded-full bg-[var(--terra)] text-xl font-black text-white transition enabled:hover:scale-105 disabled:opacity-30"
+            : "btn flex-1 text-lg"}
+      >
+        {compact || qty > 0 ? "+" : atLimit ? "ناموجود" : "افزودن به سبد"}
+      </button>
+    </div>
+  );
+}
+
+export function Card({ p }: { p: Product }) {
   const ok = inStock(p);
   return (
     <div className="soft-card p-3 flex flex-col">
@@ -94,16 +199,9 @@ export function Card({ p, onAdd, added }: { p: Product; onAdd: () => void; added
       <div className="px-2 pt-3 pb-1 flex-1 flex flex-col">
         <div className="text-xs font-bold text-[var(--terra)]">{categoryFa(p.category)}</div>
         <Link href={`${B}/product/${p.id}`} className="hand text-xl leading-8 mt-0.5 line-clamp-2">{p.title}</Link>
-        <div className="mt-auto pt-3 flex items-center justify-between gap-2">
+        <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-2">
           <span className="font-black text-[15px]">{ok ? formatPrice(p.price) : <span className="text-[var(--soft)]">ناموجود</span>}</span>
-          <button
-            disabled={!ok}
-            onClick={onAdd}
-            aria-label="افزودن به سبد"
-            className={`w-11 h-11 rounded-full grid place-items-center text-xl font-black text-white transition disabled:opacity-30 ${added ? "bg-[var(--forest)] btn-pop" : "bg-[var(--terra)] hover:scale-105"}`}
-          >
-            {added ? "✓" : "+"}
-          </button>
+          <ProductCartControl p={p} compact />
         </div>
       </div>
     </div>
